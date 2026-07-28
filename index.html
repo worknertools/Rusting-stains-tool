@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Type play</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>印章复刻工具 Pro - Vector Edition</title>
+    <style>
+        :root { 
+            --line: #000; --bg: #fff; --lw: 1px; 
+        } 
+        * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+        body { 
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; 
+            background: #e0e0e0; color: #000; 
+            margin: 0; display: flex; align-items: center; justify-content: center; 
+            height: 100vh; overflow: hidden;
+        }
+        .system-unit {
+            width: 48vh; 
+            max-width: 95vw;
+            display: flex; flex-direction: column;
+            border: var(--lw) solid var(--line);
+            background: #fff; 
+            position: relative;
+        }
+        .header {
+            padding: 8px 12px; border-bottom: var(--lw) solid var(--line);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header-item { display: flex; align-items: center; gap: 4px; }
+        .header-colors { display: flex; gap: 4px; align-items: center; }
+
+        input[type="color"] {
+            -webkit-appearance: none; border: var(--lw) solid var(--line); 
+            width: 16px; height: 16px; cursor: pointer; background: none; padding: 0;
+            display: block;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        input[type="color"]::-webkit-color-swatch { border: none; }
+
+        .dl-group { display: flex; gap: 4px; align-items: center; }
+        .tag {
+            cursor: pointer; padding: 0 6px; border: var(--lw) solid var(--line);
+            font-size: 9px; font-weight: bold; transition: 0.1s; background: #fff;
+            display: flex; align-items: center; height: 18px;
+            box-sizing: border-box; line-height: 1;
+        }
+        .tag:hover { background: #000; color: #fff; }
+        .rand-tag { white-space: nowrap; }
+        
+        .eye-btn { 
+            border: none !important; 
+            background: transparent !important; 
+            padding: 0; width: 28px; height: 18px; 
+            display: flex; align-items: center; justify-content: center;
+            transition: opacity 0.1s;
+        }
+        .eye-btn:hover { opacity: 0.6; }
+        .eye-btn svg { width: 20px; height: 20px; }
+        .eye-btn path { fill: none; stroke: #000; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+        .eye-btn circle { fill: #000; stroke: none; }
+        .eye-btn .slash { display: none; stroke: #ccc; }
+        
+        .eye-btn.hidden path { stroke: #ccc; }
+        .eye-btn.hidden circle { fill: #ccc; }
+        .eye-btn.hidden .slash { display: block; }
+
+        .view-zone {
+            width: 100%; aspect-ratio: 3/4;
+            display: flex; align-items: center; justify-content: center;
+            background: #fff; position: relative; overflow: hidden;
+            cursor: grab;
+        }
+        .view-zone:active { cursor: grabbing; }
+        canvas { max-width: 100%; max-height: 100%; image-rendering: -webkit-optimize-contrast; }
+
+        .dashboard { width: 100%; border-top: var(--lw) solid var(--line); background: #fff; }
+        .up-box { position: relative; width: 100%; }
+        .btn-up {
+            background: #000; color: #fff; border: none; padding: 12px; cursor: pointer;
+            font-family: inherit; font-size: 10px; width: 100%; outline: none; font-weight: bold;
+        }
+        #reset-x {
+            position: absolute; right: 15px; top: 50%; transform: translateY(-50%);
+            color: #888; cursor: pointer; 
+            font-family: Arial, sans-serif; font-size: 16px; font-weight: bold; 
+            display: none; padding: 5px;
+        }
+        .param-grid { display: grid; grid-template-columns: 1fr 1fr; border-top: var(--lw) solid var(--line); padding: 16px 0; }
+        .cell { padding: 4px 12px; }
+        .cell:last-child:nth-child(odd) { grid-column: span 2; }
+        label { font-size: 8px; color: #666; display: flex; justify-content: space-between; margin-bottom: 2px; font-weight: bold; }
+        label span { color: #000; }
+
+        input[type="range"] { 
+            -webkit-appearance: none; width: 100%; height: 10px; background: transparent; margin: 4px 0; outline: none; 
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%; height: 1px; background: #000; border: none;
+        }
+        input[type="range"]::-webkit-slider-thumb { 
+            -webkit-appearance: none; 
+            width: 12px; height: 12px; 
+            background: #000; border-radius: 50%; 
+            cursor: pointer; 
+            margin-top: -5.5px;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+<div class="system-unit">
+    <div class="header">
+        <div class="header-item">
+            <div class="header-colors">
+                <input type="color" id="c1" value="#000000" title="肌理颜色">
+                <input type="color" id="c3" value="#B22222" title="图形底色">
+                <input type="color" id="c4" value="#FFFF00" title="描边颜色">
+                <input type="color" id="c2" value="#FFFFFF" title="画布背景">
+            </div>
+        </div>
+        <div class="header-item">
+            <span class="tag rand-tag" id="btn-rand">随机配色 RANDOM</span>
+        </div>
+        <div class="header-item dl-group">
+            <span class="tag eye-btn" id="eye-toggle">
+                <svg viewBox="0 0 24 24">
+                    <path d="M1,12 C1,12 5,4 12,4 C19,4 23,12 23,12 C23,12 19,20 12,20 C5,20 1,12 1,12 Z" />
+                    <circle cx="12" cy="12" r="3" />
+                    <path class="slash" d="M3,3 L21,21" />
+                </svg>
+            </span>
+            <span class="tag" id="btn-jpg">JPG</span>
+            <span class="tag" id="btn-png">PNG</span>
+        </div>
+    </div>
+    <div class="view-zone" id="v-zone">
+        <canvas id="c"></canvas>
+    </div>
+    <div class="dashboard">
+        <div class="up-box">
+            <button class="btn-up" id="btn-import">上传文件 IMPORT SOURCE</button>
+            <span id="reset-x">X</span>
+        </div>
+        <input type="file" id="f" hidden accept="image/*">
+        <div class="param-grid">
+            <div class="cell"><label>简化 Simplify <span id="v-simp">4.0</span></label><input type="range" id="simp" min="0" max="15" step="0.1" value="4.0"></div>
+            <div class="cell"><label>敏感 Sensitivity <span id="v-sens">230</span></label><input type="range" id="sens" min="0" max="255" value="230"></div>
+            <div class="cell"><label>切面硬度 Epsilon <span id="v-epsilon">1</span></label><input type="range" id="epsilon" min="1" max="100" step="1" value="1"></div>
+            <div class="cell"><label>外框 Outline <span id="v-border">8</span></label><input type="range" id="borderWidth" min="1" max="25" value="8"></div>
+            <div class="cell"><label>斑驳 Grain <span id="v-grain">75</span></label><input type="range" id="grainDensity" min="0" max="100" value="75"></div>
+            <div class="cell"><label>大小 Size <span id="v-size">1.8</span></label><input type="range" id="grainSize" min="1" max="5" step="0.1" value="1.8"></div>
+            <div class="cell"><label>描边 Stroke <span id="v-stroke">0</span></label><input type="range" id="vStroke" min="0" max="50" step="1" value="0"></div>
+            <div class="cell"><label>缩放 Zoom <span id="v-zoom">1.0</span></label><input type="range" id="zoom" min="0.1" max="3.0" step="0.05" value="1.0"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    /** 
+     * OpenCV 初始化逻辑 (静默加载)
+     */
+    let cvReady = false;
+    window.Module = {
+        onRuntimeInitialized: function() {
+            cvReady = true;
+            console.log("OpenCV.js is ready.");
+            // 如果已经在等待图片处理，加载完立即执行一次
+            if (window.pendingProcess) {
+                window.pendingProcess = false;
+                needsInkUpdate = true;
+            }
+        },
+        onRuntimeError: function(err) {
+            console.error("OpenCV initialization failed: ", err);
+        }
+    };
+</script>
+<script async src="https://docs.opencv.org/4.5.4/opencv.js" onerror="console.error('Failed to load OpenCV.js script')"></script>
+
+<script>
+    const cvs = document.getElementById('c'), ctx = cvs.getContext('2d', { willReadFrequently: true });
+    const vz = document.getElementById('v-zone');
+    let imgSource = null, isGraphicVisible = true;
+    let needsInkUpdate = false, needsRenderUpdate = false;
+    let offset = { x: 0, y: 0 }, isDragging = false, startPos = { x: 0, y: 0 };
+    let currentPath2D = new Path2D(), masterInkCanvas = document.createElement('canvas');
+    let isProcessing = false;
+    const MASTER_RES = 512;
+
+    // 复用画布
+    const tempC = document.createElement('canvas');
+    const maskC = document.createElement('canvas');
+    const distC = document.createElement('canvas');
+    const nC = document.createElement('canvas');
+    const grainC = document.createElement('canvas');
+
+    function rafLoop() {
+        if (cvReady && needsInkUpdate && !isProcessing) { 
+            isProcessing = true;
+            try {
+                updateMasterInk(); 
+            } catch (e) {
+                console.error("Core Processing Error:", e);
+            }
+            needsInkUpdate = false;
+            isProcessing = false;
+        }
+        if (needsRenderUpdate) { 
+            try {
+                renderDisplay(); 
+            } catch (e) {
+                console.error("Render Loop Error:", e);
+            }
+            needsRenderUpdate = false; 
+        }
+        requestAnimationFrame(rafLoop);
+    }
+    requestAnimationFrame(rafLoop);
+
+    function toggleGraphic() {
+        isGraphicVisible = !isGraphicVisible;
+        document.getElementById('eye-toggle').classList.toggle('hidden', !isGraphicVisible);
+        needsRenderUpdate = true;
+    }
+
+    vz.addEventListener('wheel', e => {
+        if (!imgSource) return; 
+        e.preventDefault();
+        const zoomEl = document.getElementById('zoom');
+        let newVal = parseFloat(zoomEl.value) - e.deltaY * 0.001;
+        zoomEl.value = Math.min(3.0, Math.max(0.1, newVal));
+        document.getElementById('v-zoom').innerText = zoomEl.value;
+        needsRenderUpdate = true;
+    }, { passive: false });
+
+    vz.onmousedown = e => { if(imgSource) { isDragging = true; startPos = { x: e.clientX - offset.x, y: e.clientY - offset.y }; } };
+    window.addEventListener('mousemove', e => { if(isDragging) { offset.x = e.clientX - startPos.x; offset.y = e.clientY - startPos.y; needsRenderUpdate = true; } });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    document.getElementById('f').onchange = e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const tempImg = new Image();
+            tempImg.onload = () => {
+                imgSource = tempImg; 
+                offset = { x: 0, y: 0 };
+                document.getElementById('reset-x').style.display = 'block';
+                if (cvReady) {
+                    needsInkUpdate = true;
+                } else {
+                    window.pendingProcess = true; // 标记等待 OpenCV 加载完毕
+                }
+                document.getElementById('zoom').value = 1.0;
+                document.getElementById('v-zoom').innerText = "1.0";
+            };
+            tempImg.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+    };
+
+    function updateMasterInk() {
+        if (!imgSource || !cvReady || typeof cv === 'undefined' || !cv.imread) return;
+
+        let src, gray, binary, contours, hierarchy;
+        try {
+            const tw = MASTER_RES, th = Math.floor(MASTER_RES * (imgSource.height / imgSource.width));
+            masterInkCanvas.width = tw; masterInkCanvas.height = th;
+            
+            tempC.width = tw; tempC.height = th;
+            const tCtx = tempC.getContext('2d');
+            const simp = parseFloat(document.getElementById('simp').value);
+            tCtx.clearRect(0, 0, tw, th);
+            
+            if(simp > 0 && 'filter' in tCtx) tCtx.filter = `blur(${simp}px)`;
+            tCtx.drawImage(imgSource, 0, 0, tw, th);
+            if('filter' in tCtx) tCtx.filter = 'none';
+
+            src = cv.imread(tempC);
+            gray = new cv.Mat();
+            binary = new cv.Mat();
+            cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+            let thresholdVal = Math.min(254, parseFloat(document.getElementById('sens').value));
+            cv.threshold(gray, binary, thresholdVal, 255, cv.THRESH_BINARY_INV);
+            
+            contours = new cv.MatVector();
+            hierarchy = new cv.Mat();
+            cv.findContours(binary, contours, hierarchy, cv.RETR_CCOMP, cv.CHAIN_APPROX_SIMPLE);
+
+            currentPath2D = new Path2D();
+            const eps = parseFloat(document.getElementById('epsilon').value) * 0.1;
+            for (let i = 0; i < contours.size(); ++i) {
+                let cnt = contours.get(i);
+                let approx = new cv.Mat();
+                cv.approxPolyDP(cnt, approx, eps, true);
+                if (approx.rows > 2) {
+                    currentPath2D.moveTo(approx.data32S[0], approx.data32S[1]);
+                    for (let j = 1; j < approx.rows; ++j) {
+                        currentPath2D.lineTo(approx.data32S[j*2], approx.data32S[j*2+1]);
+                    }
+                    currentPath2D.closePath();
+                }
+                approx.delete(); 
+                cnt.delete();
+            }
+            
+            const iCtx = masterInkCanvas.getContext('2d'), dens = parseFloat(document.getElementById('grainDensity').value)/100;
+            const gSize = parseFloat(document.getElementById('grainSize').value), border = parseFloat(document.getElementById('borderWidth').value);
+            
+            maskC.width = tw; maskC.height = th; 
+            const mCtx = maskC.getContext('2d');
+            mCtx.clearRect(0,0,tw,th);
+            mCtx.fill(currentPath2D, 'evenodd');
+
+            distC.width = tw; distC.height = th; const dCtx = distC.getContext('2d');
+            dCtx.clearRect(0,0,tw,th);
+            if('filter' in dCtx) dCtx.filter = `blur(${border}px)`;
+            dCtx.drawImage(maskC, 0, 0);
+            
+            nC.width = Math.max(1, tw/2); nC.height = Math.max(1, th/2); const nCtx = nC.getContext('2d');
+            const nId = nCtx.createImageData(nC.width, nC.height);
+            const nBuf = new Uint32Array(nId.data.buffer);
+            for(let i=0; i<nBuf.length; i++) nBuf[i] = (255<<24) | (((Math.random()*255)|0)*0x010101);
+            nCtx.putImageData(nId, 0, 0);
+
+            grainC.width = tw; grainC.height = th; const gCtx = grainC.getContext('2d');
+            gCtx.clearRect(0,0,tw,th);
+            if('filter' in gCtx) gCtx.filter = `blur(${gSize}px) contrast(400%)`;
+            gCtx.drawImage(nC, 0, 0, tw, th);
+
+            const mD = new Uint32Array(mCtx.getImageData(0,0,tw,th).data.buffer);
+            const dD = new Uint32Array(dCtx.getImageData(0,0,tw,th).data.buffer);
+            const gD = new Uint32Array(gCtx.getImageData(0,0,tw,th).data.buffer);
+            const out = iCtx.createImageData(tw, th), oD = new Uint32Array(out.data.buffer);
+            
+            for(let i=0; i<mD.length; i++) {
+                if(mD[i] & 0xFF000000) { 
+                    const depth = ((dD[i] >> 24) & 0xff) / 255, g = (gD[i] & 0xff) / 255; 
+                    if(!(depth > 0.45 && g > (1 - (depth - 0.45) * dens * 1.5))) oD[i] = 0xFF000000; 
+                }
+            }
+            iCtx.putImageData(out, 0, 0);
+
+        } finally {
+            if (src) src.delete();
+            if (gray) gray.delete();
+            if (binary) binary.delete();
+            if (contours) contours.delete();
+            if (hierarchy) hierarchy.delete();
+            needsRenderUpdate = true;
+        }
+    }
+
+    function renderDisplay() {
+        if (!imgSource) return;
+        const zoom = parseFloat(document.getElementById('zoom').value), stroke = parseFloat(document.getElementById('vStroke').value);
+        const colors = ['c1','c2','c3','c4'].map(id => document.getElementById(id).value);
+        
+        cvs.width = 1200; cvs.height = 1600;
+        ctx.fillStyle = colors[1]; 
+        ctx.fillRect(0, 0, 1200, 1600);
+        
+        const dW = 1200 * zoom * 0.8;
+        const dH = (masterInkCanvas.height * (1200 / masterInkCanvas.width)) * zoom * 0.8;
+        const ox = (1200 - dW) / 2 + offset.x;
+        const oy = (1600 - dH) / 2 + offset.y;
+        const ratio = dW / masterInkCanvas.width;
+        
+        ctx.save(); 
+        ctx.translate(ox, oy); 
+        ctx.scale(ratio, ratio);
+        
+        if(isGraphicVisible) {
+            if(stroke > 0) { 
+                ctx.strokeStyle = colors[3]; 
+                ctx.lineWidth = stroke / ratio; 
+                ctx.lineJoin = 'round'; 
+                ctx.stroke(currentPath2D); 
+            }
+            ctx.fillStyle = colors[2]; 
+            ctx.fill(currentPath2D, 'evenodd');
+        }
+        
+        tempC.width = masterInkCanvas.width; tempC.height = masterInkCanvas.height;
+        const tCtx = tempC.getContext('2d');
+        tCtx.clearRect(0,0,tempC.width,tempC.height);
+        tCtx.drawImage(masterInkCanvas, 0, 0);
+        tCtx.globalCompositeOperation = 'source-in'; 
+        tCtx.fillStyle = colors[0]; 
+        tCtx.fillRect(0,0,tempC.width, tempC.height);
+        
+        ctx.drawImage(tempC, 0, 0); 
+        ctx.restore();
+    }
+
+    function updateUI() {
+        const mapping = {
+            'simp':'v-simp', 'sens':'v-sens', 'epsilon':'v-epsilon', 
+            'borderWidth':'v-border', 'grainDensity':'v-grain', 
+            'grainSize':'v-size', 'vStroke':'v-stroke', 'zoom':'v-zoom'
+        };
+        Object.keys(mapping).forEach(id => {
+            const el = document.getElementById(mapping[id]);
+            if(el) el.innerText = document.getElementById(id).value;
+        });
+    }
+
+    document.querySelectorAll('input[type="range"]').forEach(i => {
+        i.oninput = () => { 
+            updateUI(); 
+            if(['zoom','vStroke'].includes(i.id)) {
+                needsRenderUpdate = true;
+            } else {
+                needsInkUpdate = true;
+            }
+        };
+    });
+    document.querySelectorAll('input[type="color"]').forEach(i => i.oninput = () => { needsRenderUpdate = true; });
+
+    const candyPalettes = [['#000000', '#FFFFFF', '#FF3E00', '#00E5FF'], ['#000000', '#F3E5F5', '#FF4081', '#18FF88'],['#000000', '#E8F5E9', '#AA00FF', '#FFD600'],['#000000', '#FFF3E0', '#2979FF', '#FF1744'],['#000000', '#F5F5F5', '#00B0FF', '#76FF03']];
+    let pIdx = 0;
+    
+    document.getElementById('btn-rand').onclick = () => {
+        pIdx = (pIdx + 1) % candyPalettes.length;
+        ['c1','c2','c3','c4'].forEach((id, i) => document.getElementById(id).value = candyPalettes[pIdx][i]);
+        needsRenderUpdate = true;
+    };
+
+    document.getElementById('eye-toggle').onclick = toggleGraphic;
+    document.getElementById('btn-import').onclick = () => document.getElementById('f').click();
+    document.getElementById('reset-x').onclick = clearAll;
+    document.getElementById('btn-jpg').onclick = () => dl('jpg');
+    document.getElementById('btn-png').onclick = () => dl('png');
+
+    function dl(fmt) {
+        if (!imgSource || !cvReady) return;
+        try {
+            const out = document.createElement('canvas'); out.width = 2400; out.height = 3200;
+            const oCtx = out.getContext('2d'), zoom = parseFloat(document.getElementById('zoom').value);
+            const stroke = parseFloat(document.getElementById('vStroke').value), colors = ['c1','c2','c3','c4'].map(id => document.getElementById(id).value);
+            
+            if(fmt === 'jpg') { oCtx.fillStyle = colors[1]; oCtx.fillRect(0,0,2400,3200); }
+            const dW = 2400 * zoom * 0.8, dH = (masterInkCanvas.height * (2400 / masterInkCanvas.width)) * zoom * 0.8;
+            const ox = (2400 - dW) / 2 + (offset.x * 2), oy = (3200 - dH) / 2 + (offset.y * 2), ratio = dW / masterInkCanvas.width;
+            
+            oCtx.save(); oCtx.translate(ox, oy); oCtx.scale(ratio, ratio);
+            if(isGraphicVisible) {
+                if(stroke > 0) { oCtx.strokeStyle = colors[3]; oCtx.lineWidth = stroke / ratio; oCtx.lineJoin = 'round'; oCtx.stroke(currentPath2D); }
+                oCtx.fillStyle = colors[2]; oCtx.fill(currentPath2D, 'evenodd');
+            }
+            const exportTC = document.createElement('canvas'); 
+            exportTC.width = masterInkCanvas.width; exportTC.height = masterInkCanvas.height;
+            const etCtx = exportTC.getContext('2d'); 
+            etCtx.drawImage(masterInkCanvas, 0, 0); 
+            etCtx.globalCompositeOperation = 'source-in'; 
+            etCtx.fillStyle = colors[0]; 
+            etCtx.fillRect(0, 0, exportTC.width, exportTC.height);
+            
+            oCtx.drawImage(exportTC, 0, 0); oCtx.restore();
+            
+            const link = document.createElement('a');
+            link.href = out.toDataURL(fmt==='png'?'image/png':'image/jpeg', 0.95);
+            link.download = `STAMP_${Date.now()}.${fmt}`;
+            link.click();
+        } catch (e) {
+            console.error("Export Error:", e);
+        }
+    }
+    
+    function clearAll() { 
+        imgSource = null; 
+        offset = {x:0, y:0}; 
+        ctx.clearRect(0,0,cvs.width,cvs.height); 
+        document.getElementById('reset-x').style.display='none'; 
+        document.getElementById('f').value = "";
+    }
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
